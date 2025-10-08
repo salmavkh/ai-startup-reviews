@@ -34,6 +34,13 @@ Zipline,https://www.zipline.com,United States,4,com.flyzipline.orderingapp,64721
 - Leave a platform column blank to skip it for that startup.
 - Each fetcher reads **the same CSV** and only processes its own column.
 
+### Fetchers
+
+- fetch_googleplay.py: uses google-play-scraper to fetch recent Google Play reviews by package name.
+- fetch_ios.py: uses Apple iTunes RSS (JSON) endpoint to fetch recent App Store reviews by app ID.
+- fetch_g2.py: uses the Apify API (apify-client) to fetch G2 reviews by product slug.
+- fetch_trustpilot.py: scrapes Trustpilot Next.js __NEXT_DATA__ JSON to fetch company reviews by domain slug.
+
 ### Defaults
 
 - Language: `en`
@@ -42,17 +49,10 @@ Zipline,https://www.zipline.com,United States,4,com.flyzipline.orderingapp,64721
 - English-only: enabled by default via ENGLISH_ONLY=True (config.py)
 - Set ENABLE_LANGDETECT=True to use probabilistic language detection (requires langdetect)
 
-### What changed
+### Others
 
 - All DB functions consolidated in `src/common_db.py`
 - All 4 fetchers are **CSV-driven** and idempotent (no duplicate reviews on rerun)
 - Schema auto-creates on first run (`db/reviews.sqlite`)
-
-### Fetchers
-
-- fetch_googleplay.py: uses google-play-scraper to fetch recent Google Play reviews by package name.
-- fetch_ios.py: uses Apple iTunes RSS (JSON) endpoint to fetch recent App Store reviews by app ID.
-- fetch_g2.py: uses the Apify API (apify-client) to fetch G2 reviews by product slug.
-- fetch_trustpilot.py: scrapes Trustpilot Next.js __NEXT_DATA__ JSON to fetch company reviews by domain slug.
-
+  
 ---
