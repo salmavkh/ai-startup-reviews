@@ -48,4 +48,11 @@ Zipline,https://www.zipline.com,United States,4,com.flyzipline.orderingapp,64721
 - All 4 fetchers are **CSV-driven** and idempotent (no duplicate reviews on rerun)
 - Schema auto-creates on first run (`db/reviews.sqlite`)
 
+### Fetchers
+
+- fetch_googleplay.py: uses google-play-scraper to fetch recent Google Play reviews by package name.
+- fetch_ios.py: uses Apple iTunes RSS (JSON) endpoint to fetch recent App Store reviews by app ID.
+- fetch_g2.py: uses the Apify API (apify-client) to fetch G2 reviews by product slug.
+- fetch_trustpilot.py: scrapes Trustpilot Next.js __NEXT_DATA__ JSON to fetch company reviews by domain slug.
+
 ---
