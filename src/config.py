@@ -1,8 +1,8 @@
-CSV_PATH = "data/startups.csv"
+CSV_PATH = "data/startups_updated.csv"
 DB_PATH = "db/reviews.sqlite"
 
 # Defaults for all fetchers
-DEFAULT_LIMIT = 2
+DEFAULT_LIMIT = 2000
 LANG = "en"
 PREFER_COUNTRY = "CA"
 FALLBACK_COUNTRY = "US"
