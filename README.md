@@ -39,7 +39,7 @@ Zipline,https://www.zipline.com,United States,4,com.flyzipline.orderingapp,64721
 - fetch_googleplay.py: uses google-play-scraper to fetch recent Google Play reviews by package name.
 - fetch_ios.py: uses Apple iTunes RSS (JSON) endpoint to fetch recent App Store reviews by app ID.
 - fetch_g2.py: uses the Apify API (apify-client) to fetch G2 reviews by product slug.
-- fetch_trustpilot.py: scrapes Trustpilot Next.js __NEXT_DATA__ JSON to fetch company reviews by domain slug.
+- fetch_trustpilot.py: scrapes Trustpilot Next.js **NEXT_DATA** JSON to fetch company reviews by domain slug.
 
 ### Defaults
 
@@ -54,5 +54,33 @@ Zipline,https://www.zipline.com,United States,4,com.flyzipline.orderingapp,64721
 - All DB functions consolidated in `src/common_db.py`
 - All 4 fetchers are **CSV-driven** and idempotent (no duplicate reviews on rerun)
 - Schema auto-creates on first run (`db/reviews.sqlite`)
-  
+
 ---
+
+# ML Models Sentiment Analysis Results
+
+There are **33.2k reviews** in total:
+
+- 11k negative
+- 2k neutral
+- 20k positive
+
+I split the dataset **80/20** and ensure an equal number of reviews from each sentiment category.
+
+---
+
+## Model Performance
+
+| No  | ML Model            | Accuracy  | Accuracy (Without Neutral) |
+| --- | ------------------- | --------- | -------------------------- |
+| 1   | SVM                 | **0.914** | 0.854                      |
+| 2   | Naïve Bayes         | 0.893     | 0.801                      |
+| 3   | Random Forest       | 0.902     | 0.831                      |
+| 4   | Logistic Regression | 0.908     | **0.855**                  |
+| 5   | XGBoost             | 0.903     | 0.835                      |
+
+---
+
+## Notes
+
+I tried SVM + Optuna but the result is lower maybe because it overfit the validation data or changed the TF-IDF features too much.
