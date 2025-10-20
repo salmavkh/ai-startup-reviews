@@ -42,13 +42,25 @@ def main():
         label_col = "label"
         print("Mode: 3-class (negative / neutral / positive)")
     else:
-        # drop neutral (3★) and remap to binary labels
+        # # UNCOMMENT IF YOU WANT TO: drop neutral (3★) and remap to binary labels
+        # before = len(df)
+        # df = df[df["rating_15"] != 3].copy()
+        # dropped = before - len(df)
+        # print(f"Mode: binary (drop neutral). Dropped neutral reviews: {dropped}. Remaining: {len(df)}")
+        # def to_bin(r):
+        #     return "negative" if r in (1, 2) else "positive"
+        # df["label_bin"] = df["rating_15"].apply(to_bin)
+        # label_col = "label_bin"
+
+        # UNCOMMENT IF YOU WANT TO: keep ONLY 1★ and 5★; map 1→negative, 5→positive
         before = len(df)
-        df = df[df["rating_15"] != 3].copy()
-        dropped = before - len(df)
-        print(f"Mode: binary (drop neutral). Dropped neutral reviews: {dropped}. Remaining: {len(df)}")
-        def to_bin(r):
-            return "negative" if r in (1, 2) else "positive"
+        df = df[df["rating_15"].isin([1, 5])].copy()
+        kept = len(df)
+        print(f"Mode: binary (1★ vs 5★ only). Kept: {kept} of {before} reviews.")
+
+        def to_bin(r: int) -> str:
+            return "negative" if r == 1 else "positive"  # r can only be 1 or 5 here
+
         df["label_bin"] = df["rating_15"].apply(to_bin)
         label_col = "label_bin"
 

@@ -10,4 +10,5 @@ joblib
 numpy
 pandas
 scipy
+xgboost
 

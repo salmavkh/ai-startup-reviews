@@ -2,7 +2,7 @@ __pycache__/
 *.pyc
 db/reviews.sqlite
 .env
-.DS_Store
+*.DS_Store
 
 # ---- trained models ----
 models/

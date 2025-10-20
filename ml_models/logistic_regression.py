@@ -31,12 +31,22 @@ def main():
         label_col = "label"
         print("Mode: 3-class (neg/neu/pos)")
     else:
+        # # Drop neutral
+        # before = len(df)
+        # df = df[df["rating_15"] != 3].copy()
+        # print(f"Dropped neutral (3★): {before - len(df)} | Remaining: {len(df)}")
+        # df["label_bin"] = df["rating_15"].apply(lambda r: "negative" if r in (1,2) else "positive")
+        # label_col = "label_bin"
+        # print("Mode: binary (neg/pos)")
+
+        # Keep ONLY 1★ and 5★; map 1→negative, 5→positive
         before = len(df)
-        df = df[df["rating_15"] != 3].copy()
-        print(f"Dropped neutral (3★): {before - len(df)} | Remaining: {len(df)}")
-        df["label_bin"] = df["rating_15"].apply(lambda r: "negative" if r in (1,2) else "positive")
+        df = df[df["rating_15"].isin([1, 5])].copy()
+        kept = len(df)
+        print(f"Mode: binary (1★ vs 5★ only). Kept: {kept} of {before} reviews.")
+
+        df["label_bin"] = df["rating_15"].apply(lambda r: "negative" if r == 1 else "positive")
         label_col = "label_bin"
-        print("Mode: binary (neg/pos)")
 
     if df[label_col].nunique() < 2:
         print("ERROR: need at least 2 classes.", file=sys.stderr); sys.exit(1)

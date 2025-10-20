@@ -2,7 +2,6 @@
 import sqlite3
 from pathlib import Path
 from typing import Tuple, Optional, Dict
-
 import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -106,3 +105,57 @@ def save_bundle(path: str, vectorizer, label_encoder, model) -> None:
 
 def load_bundle(path: str):
     return joblib.load(path)
+
+# load reviews per cluster 
+def load_reviews_with_cluster(db_path: str, language: Optional[str] = None,
+                              min_text_chars: int = 10, min_reviews_per_startup: int = 11) -> pd.DataFrame:
+    """
+    Load reviews from SQLite and include the startup 'cluster' column.
+    Behavior matches load_reviews(), with the same filters, then merges cluster.
+    """
+    conn = sqlite3.connect(db_path); conn.row_factory = sqlite3.Row
+
+    where = ["content IS NOT NULL", "TRIM(content) <> ''"]
+    params: Dict[str, object] = {}
+    if language:
+        where.append("language = :lang")
+        params["lang"] = language
+
+    sql = f"""
+    SELECT review_pk, startup_id, platform_id, content,
+           CASE
+             WHEN rating_scale_max=5 AND rating_original IS NOT NULL THEN CAST(ROUND(rating_original) AS INT)
+             WHEN rating_norm01 IS NOT NULL THEN CAST(ROUND(1 + 4.0 * rating_norm01) AS INT)
+             ELSE NULL
+           END AS rating_15
+    FROM reviews
+    WHERE {' AND '.join(where)};
+    """
+
+    df = pd.read_sql_query(sql, conn, params=params)
+
+    # Bring in cluster
+    sdf = pd.read_sql_query("SELECT startup_id, cluster FROM startups;", conn)
+    conn.close()
+    df = df.merge(sdf, on="startup_id", how="left")
+
+    # Standard cleaning/filters like load_reviews()
+    df = df.dropna(subset=["rating_15"])
+    df["rating_15"] = df["rating_15"].astype(int).clip(1, 5)
+
+    if min_text_chars and min_text_chars > 0:
+        df = df[df["content"].str.len().fillna(0) >= min_text_chars]
+
+    def to_label(r: int) -> str:
+        if r in (1, 2): return "negative"
+        if r == 3:      return "neutral"
+        return "positive"  # 4–5
+
+    df["label"] = df["rating_15"].apply(to_label)
+
+    # keep startups with >10 reviews (same behavior)
+    keep_ids = df["startup_id"].value_counts()
+    keep_ids = keep_ids[keep_ids > 10].index
+    df = df[df["startup_id"].isin(keep_ids)].reset_index(drop=True)
+
+    return df
