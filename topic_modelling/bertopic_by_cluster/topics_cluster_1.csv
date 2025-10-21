@@ -1,0 +1,11 @@
+topic_id,size,top_words,coherence_c_v
+-1,4945,"chatgpt, chat, chats, talk, conversation, text, bot, ads, bots, just",
+0,4830,"copy, content, subscription, writing, editing, quality, ads, write, text, create",0.5458160820203591
+1,1936,"cancel subscription, cancel, free trial, refund, subscription, free, trial, canceled, cancelled, unsubscribe",0.7106721423101188
+2,716,"easy helpful, useful, easy easy, simple easy, easy, easier, simple, amazing easy, fun easy, effective",0.563292564826922
+3,283,"magic avatar, magic avatars, avatars look, avatar, avatar looks, avatars, paid magic, refund, selfies, scam",0.7163642067360693
+4,165,"skin cancer, skinvision, dermatologist, skin vision, melanoma, mole, diagnosed, lesions, diagnosis, treatment",0.626461007685355
+5,63,"ke baad, bhai, itna bakwas, ka, kabhi, bakwas, hain, bahut, dekhi, ek",0.5356366216926967
+6,63,"waste time, time waste, waste money, money waste, waste, wasting day, waste garbage, waste logical, totally waste, waste totally",1.0
+7,27,"perfect companion, membership girlfriend, companion, love shes, caring, level caring, marry implant, talking perfect, girlfriend reviewed, real woman",0.2703318873768583
+8,22,"incorrect answer, answer wrong, wrong answers, inaccurate answer, wrong answer, giving wrong, wrong inaccurate, gives wrong, gave inaccurate, answer shows",

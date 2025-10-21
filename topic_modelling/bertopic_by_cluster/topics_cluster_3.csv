@@ -1,0 +1,6 @@
+topic_id,size,top_words,coherence_c_v
+-1,13,"data team, dashboards, analytics, charts dashboards, tools, developer friendly, dbt project, bi tool, created dashboards, dashboard",
+0,1201,"analytics, tools, dashboards, sql, sql python, queries, visualizations, functionality, data, ui",0.4307860096969127
+1,124,"charthop allows, charthop, charthop makes, org charts, charts, chart feature, org chart, chart, data sheet, data",0.5461075303678952
+2,68,"databases, analytics, database, dashboards, data sources, dashboard, reports, visualization, data, technical users",0.4008535788421363
+3,57,"pigment team, pigment, pigment helps, tools, modeling, features, spreadsheets, new features, planning, collaborative",0.4499073945072149

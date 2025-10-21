@@ -1,0 +1,11 @@
+topic_id,size,top_words,coherence_c_v
+-1,2962,"chat, talking, conversations, chats, conversation, talk, voice, messages, phone, useful",
+0,2820,"chatgpt helps, chatgpt, chat gpt, chat, conversation, conversations, talk, writing, useful, gpt",0.5527789275906767
+1,1034,"waymo ride, ride waymo, waymo, ride smooth, smooth ride, ride, rides, riding, smooth, uber",0.9046633664383114
+2,844,"openai support, openai, chatgpt, messages, chatgpt plus, customer service, refund, service, issues, message",0.6117261792224395
+3,707,"translations, translator, translators, translating, google translate, translates, translation, translated, translate, german english",0.8797367742951498
+4,420,"easy handy, easy convenient, handy easy, convenient easy, easy easy, useful, technology easy, just easy, easy affordable, easy",0.7410155556358194
+5,74,"future future, future, future finally, future world, future arrived, world future, future absolutely, living future, future believe, future disquieting",1.0
+6,70,"enable dark, dark mode, needs dark, dark theme, doesn dark, love dark, dark, mode feature, mode add, mode",0.9742602412599373
+7,63,"drone wifi, connected drone, amazing drone, drone, love drone, buy drone, drones, flying skydio, aerial, flying",0.6458189264868666
+8,21,"delete chat, delete history, history delete, history deleting, conversation delete, chat history, clear chat, option delete, history erased, fails delete",

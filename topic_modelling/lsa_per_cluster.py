@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""
+LSA (Latent Semantic Analysis) topic extraction per *cluster* from your reviews DB,
+including c_v coherence (overall per cluster + per-topic).
+
+Outputs per cluster:
+  - topics_cluster_<C>.csv         → topic_id, top_words, topic_coherence_cv
+Across clusters:
+  - cluster_signatures.csv         → signature words, n_reviews, n_topics, coherence_c_v
+  - cluster_jaccard.csv            → Jaccard similarity between cluster signatures
+  - summary.md                     → quick text summary
+
+Examples
+--------
+python lsa_per_cluster.py
+python lsa_per_cluster.py --clusters 1 2 3 --n-topics 8 --max-df 0.6 --min-df 5
+python lsa_per_cluster.py --lang en --ngrams --sample-per-cluster 4000
+"""
+
+import argparse, os, sqlite3
+from typing import List, Dict, Optional
+import numpy as np
+import pandas as pd
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.decomposition import TruncatedSVD
+from sklearn.preprocessing import Normalizer
+from sklearn.pipeline import make_pipeline
+
+from gensim.corpora import Dictionary
+from gensim.models.coherencemodel import CoherenceModel
+
+# ----------------------- DB helpers -----------------------
+def get_clusters(conn: sqlite3.Connection, only: Optional[List[int]] = None) -> List[int]:
+    if only:
+        return sorted(list(set(int(x) for x in only)))
+    df = pd.read_sql_query(
+        "SELECT DISTINCT cluster FROM startups WHERE cluster IS NOT NULL ORDER BY cluster", conn
+    )
+    return df["cluster"].astype(int).tolist()
+
+def load_reviews_for_cluster(conn: sqlite3.Connection,
+                             cluster: int,
+                             lang: Optional[str],
+                             min_len: int) -> pd.DataFrame:
+    """
+    lang:
+      - None -> no language filter
+      - 'en' or 'en%' -> prefix
+    """
+    sql = """
+    SELECT r.review_pk, r.startup_id, r.platform_id, r.review_date, r.content, r.language
+    FROM reviews r
+    JOIN startups s ON s.startup_id = r.startup_id
+    WHERE s.cluster = ?
+      AND r.content IS NOT NULL AND trim(r.content) <> ''
+      AND length(r.content) >= ?
+    """
+    params = [cluster, min_len]
+    if lang is not None and str(lang).strip() != "":
+        sql += " AND lower(coalesce(r.language,'')) LIKE ?"
+        like = lang.lower()
+        if not like.endswith("%"):
+            like += "%"
+        params.append(like)
+    sql += " ORDER BY r.review_date"
+    return pd.read_sql_query(sql, conn, params=params)
+
+# ----------------------- Text / LSA helpers -----------------------
+def build_vectorizer(ngrams: bool, max_df: float, min_df: int, max_features: Optional[int]) -> TfidfVectorizer:
+    token_pattern = r"(?u)\b[a-zA-Z][a-zA-Z']{2,}\b"  # words 3+ letters, keep contractions
+    return TfidfVectorizer(
+        lowercase=True,
+        stop_words="english",
+        max_df=max_df,
+        min_df=min_df,
+        ngram_range=(1, 2) if ngrams else (1, 1),
+        token_pattern=token_pattern,
+        max_features=max_features
+    )
+
+def top_terms_from_svd(svd: TruncatedSVD, feature_names: np.ndarray, topn: int) -> List[List[str]]:
+    """
+    For each topic (SVD component), return the top-N terms by absolute weight.
+    """
+    topics = []
+    comp = svd.components_  # shape: (n_topics, n_features)
+    for k in range(comp.shape[0]):
+        idx = np.argsort(np.abs(comp[k]))[::-1][:topn]
+        topics.append([feature_names[i] for i in idx])
+    return topics
+
+def cluster_signature_from_topics(topic_words: List[List[str]], take_each: int = 8) -> List[str]:
+    """
+    Pool top-N words from each topic, deduplicate preserving order.
+    """
+    seen, sig = set(), []
+    for words in topic_words:
+        for w in words[:take_each]:
+            if w not in seen:
+                seen.add(w)
+                sig.append(w)
+    return sig
+
+def jaccard(a: set, b: set) -> float:
+    if not a and not b:
+        return 0.0
+    return len(a & b) / max(1, len(a | b))
+
+# ----------------------- Main -----------------------
+def main():
+    ap = argparse.ArgumentParser(description="LSA (TruncatedSVD) per cluster + coherence + cross-cluster summary")
+    # data / filters
+    ap.add_argument("--db", default="../db/reviews.sqlite", help="Path to SQLite DB (default: ../db/reviews.sqlite)")
+    ap.add_argument("--clusters", nargs="*", type=int, help="Optional list of clusters to run (default: all)")
+    ap.add_argument("--lang", default=None, help="Language prefix (e.g., en, en%, en-US). None = all.")
+    ap.add_argument("--min-len", type=int, default=5, help="Min review length in characters (default 5)")
+    ap.add_argument("--sample-per-cluster", type=int, default=0, help="If >0, cap docs per cluster (head).")
+
+    # vectorizer / model
+    ap.add_argument("--ngrams", action="store_true", help="Use uni+bi-grams in TF-IDF")
+    ap.add_argument("--max-df", type=float, default=0.5, help="Ignore terms in > this fraction of docs (default 0.5)")
+    ap.add_argument("--min-df", type=int, default=5, help="Ignore terms in < this many docs (default 5)")
+    ap.add_argument("--max-features", type=int, default=None, help="Limit vocab size (e.g., 200000)")
+    ap.add_argument("--n-topics", type=int, default=10, help="Number of LSA components/topics (default 10)")
+    ap.add_argument("--topn", type=int, default=12, help="Top-N words per topic (default 12)")
+
+    # output
+    ap.add_argument("--out-dir", default="lsa_by_cluster", help="Output directory")
+    args = ap.parse_args()
+
+    os.makedirs(args.out_dir, exist_ok=True)
+    conn = sqlite3.connect(args.db)
+
+    clusters = get_clusters(conn, args.clusters)
+    if not clusters:
+        print("[WARN] No clusters found.")
+        return
+
+    summaries: Dict[int, Dict] = {}
+
+    for c in clusters:
+        df = load_reviews_for_cluster(conn, c, lang=args.lang, min_len=args.min_len)
+        total = len(df)
+        if total == 0:
+            print(f"[WARN] Cluster {c}: 0 reviews after filters (lang={args.lang}, min_len={args.min_len}). Skipping.")
+            continue
+
+        if args.sample_per_cluster and total > args.sample_per_cluster:
+            df = df.iloc[:args.sample_per_cluster].copy()
+            print(f"[INFO] Cluster {c}: sampled {len(df)}/{total} reviews (cap={args.sample_per_cluster}).")
+        else:
+            print(f"[INFO] Cluster {c}: using {len(df)} reviews (after filters; total available={total}).")
+
+        docs = df["content"].astype(str).tolist()
+
+        # === TF-IDF → TruncatedSVD (LSA) ===
+        vectorizer = build_vectorizer(args.ngrams, args.max_df, args.min_df, args.max_features)
+        X = vectorizer.fit_transform(docs)  # sparse (n_docs x n_terms)
+        if X.shape[1] < 5:
+            print(f"[WARN] Cluster {c}: too few terms after vectorization. Skipping.")
+            continue
+
+        feature_names = np.array(vectorizer.get_feature_names_out())
+
+        n_comp_cap = max(2, min(X.shape) - 1)  # cannot exceed min(n_docs, n_terms)-1
+        n_comp = min(args.n_topics, n_comp_cap)
+        if n_comp < args.n_topics:
+            print(f"[INFO] Cluster {c}: reducing n_topics from {args.n_topics} -> {n_comp} due to data size.")
+
+        svd = TruncatedSVD(n_components=n_comp, random_state=42)
+        lsa = make_pipeline(svd, Normalizer(copy=False))
+        lsa.fit(X)  # learn components
+
+        topic_words = top_terms_from_svd(svd, feature_names, topn=args.topn)
+
+        # === Coherence (c_v) ===
+        analyzer = vectorizer.build_analyzer()
+        texts_tokens = [analyzer(d) for d in docs]
+        dictionary = Dictionary(texts_tokens)
+
+        # overall coherence across topics
+        cm_overall = CoherenceModel(
+            topics=topic_words, texts=texts_tokens, dictionary=dictionary, coherence="c_v"
+        )
+        coh_overall = float(cm_overall.get_coherence())
+
+        # per-topic coherence
+        per_topic_cv = cm_overall.get_coherence_per_topic()
+
+        # Save per-cluster topics (+ per-topic coherence)
+        label = f"cluster_{c}"
+        topics_df = pd.DataFrame({
+            "topic_id": list(range(len(topic_words))),
+            "top_words": [", ".join(ws) for ws in topic_words],
+            "topic_coherence_cv": [float(x) for x in per_topic_cv]
+        })
+        topics_df.to_csv(os.path.join(args.out_dir, f"topics_{label}.csv"), index=False)
+
+        # Build signature
+        signature = cluster_signature_from_topics(topic_words, take_each=8)
+        summaries[c] = {
+            "n_reviews": int(len(df)),
+            "n_topics": int(len(topic_words)),
+            "coherence_c_v": coh_overall,
+            "signature": signature,
+            "topics_csv": f"topics_{label}.csv"
+        }
+        print(f"[INFO] Cluster {c}: topics={len(topic_words)}, coherence(c_v)={coh_overall:.3f}, signature_terms={len(signature)}")
+
+    if not summaries:
+        print("[WARN] Nothing to summarize.")
+        return
+
+    # Signatures table
+    sig_rows = []
+    for c in sorted(summaries.keys()):
+        s = summaries[c]
+        sig_rows.append({
+            "cluster": c,
+            "n_reviews": s["n_reviews"],
+            "n_topics": s["n_topics"],
+            "coherence_c_v": s["coherence_c_v"],
+            "signature_keywords": ", ".join(s["signature"])
+        })
+    sig_df = pd.DataFrame(sig_rows).sort_values("cluster")
+    sig_df.to_csv(os.path.join(args.out_dir, "cluster_signatures.csv"), index=False)
+
+    # Jaccard matrix
+    clusters_sorted = sorted(summaries.keys())
+    mat = []
+    for ci in clusters_sorted:
+        Ai = set(summaries[ci]["signature"])
+        row = []
+        for cj in clusters_sorted:
+            Aj = set(summaries[cj]["signature"])
+            row.append(jaccard(Ai, Aj))
+        mat.append(row)
+    jacc_df = pd.DataFrame(mat, index=[f"C{c}" for c in clusters_sorted],
+                           columns=[f"C{c}" for c in clusters_sorted])
+    jacc_df.to_csv(os.path.join(args.out_dir, "cluster_jaccard.csv"))
+
+    # Human summary
+    lines = ["# LSA per Cluster — Summary\n"]
+    for c in clusters_sorted:
+        s = summaries[c]
+        lines.append(
+            f"## Cluster {c}\n"
+            f"- Reviews used: **{s['n_reviews']}**\n"
+            f"- Topics (components): **{s['n_topics']}**\n"
+            f"- Coherence (c_v): **{s['coherence_c_v']:.3f}**\n"
+            f"- Topics file: `{s['topics_csv']}`\n"
+            f"- Signature (pooled top words):\n  - "
+            + ", ".join(s["signature"][:40]) + (" ..." if len(s['signature'])>40 else "") + "\n"
+        )
+    with open(os.path.join(args.out_dir, "summary.md"), "w") as f:
+        f.write("\n".join(lines))
+
+    print(f"[DONE] Wrote outputs to: {args.out_dir}")
+
+if __name__ == "__main__":
+    main()
