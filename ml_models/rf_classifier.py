@@ -10,6 +10,8 @@ from helper import (
     load_reviews, split_per_startup, build_tfidf, label_stats, save_bundle
 )
 
+# See arguments if you wanna include neutral or not, or include 2 and 4 ratings (or only 1 and 5 ratings)
+
 RANDOM_STATE = 42
 
 def main():
