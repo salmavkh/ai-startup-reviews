@@ -3,7 +3,7 @@ import argparse, sys
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import LabelEncoder
-from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
+from sklearn.metrics import classification_report, confusion_matrix, accuracy_score, f1_score
 from sklearn.ensemble import RandomForestClassifier
 
 from helper import (
@@ -77,11 +77,12 @@ def main():
 
     ypred = rf.predict(Xte)
     print(f"Accuracy: {accuracy_score(yte, ypred):.3f}")
+    print(f"Macro F1: {f1_score(yte, ypred, average='macro'):.3f}")
     print(classification_report(yte, ypred, target_names=list(le.classes_), digits=3))
     print("Confusion matrix [rows=true, cols=pred]:")
     print(pd.DataFrame(confusion_matrix(yte, ypred),
-                       index=[f"true_{c}" for c in le.classes_],
-                       columns=[f"pred_{c}" for c in le.classes_]))
+                    index=[f"true_{c}" for c in le.classes_],
+                    columns=[f"pred_{c}" for c in le.classes_]))
 
     save_bundle(args.save, tfidf, le, rf)
 

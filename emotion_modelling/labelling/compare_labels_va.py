@@ -62,7 +62,8 @@ PVLA = {  # Positive & low arousal (calm/soothing)
     "gratitude","relief","caring","approval"
 }
 NVHA = {  # Negative & high arousal (threat/activation)
-    "anger","fear","nervousness","disgust","embarrassment","annoyance","grief","remorse","confusion","disapproval"
+    "anger","fear","nervousness","disgust","embarrassment","annoyance","grief",
+    "remorse","confusion","disapproval"
 }
 NVLA = {  # Negative & low arousal (deactivation)
     "sadness","neutral","disappointment"
