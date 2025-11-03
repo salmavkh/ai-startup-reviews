@@ -4,4 +4,11 @@ python-dotenv
 requests
 beautifulsoup4
 langdetect
+scikit-learn
+xgboost
+joblib
+numpy
+pandas
+scipy
+xgboost
 

@@ -2,4 +2,21 @@ __pycache__/
 *.pyc
 db/reviews.sqlite
 .env
-.DS_Store
+*.DS_Store
+
+# ---- trained models ----
+models/
+*.joblib
+*.pkl
+*.model
+*.bin
+*.json
+*.xgb
+*.sav
+
+# ---- temporary outputs ----
+*.log
+*.out
+*.tmp
+__pycache__/
+*.ipynb_checkpoints
