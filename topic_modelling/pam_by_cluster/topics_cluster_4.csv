@@ -1,0 +1,11 @@
+topic_idx,super_topic_id,sub_topic_id,top_words,topic_coherence_cv
+0,0,4,"chatgpt, use, time, helps, information, like, content, writing, answers, work, code, tool",0.7320842370237433
+1,0,3,"ai, like, app, pi, best, claude, really, good, just, love, ve, great",0.45715128957498763
+2,0,0,"support, just, service, time, don, customer, subscription, company, account, limit, pro, free",0.6425172810852381
+3,0,1,"app, language, translation, translate, deepl, use, google, english, good, doesn, work, text",0.6039480722274448
+4,0,2,"ride, great, easy, service, waymo, time, use, experience, app, smooth, delivery, car",0.37762208599308306
+5,1,4,"chatgpt, use, time, helps, information, like, content, writing, answers, work, code, tool",0.7320842370237433
+6,1,2,"ride, great, easy, service, waymo, time, use, experience, app, smooth, delivery, car",0.37762208599308306
+7,1,3,"ai, like, app, pi, best, claude, really, good, just, love, ve, great",0.45715128957498763
+8,1,0,"support, just, service, time, don, customer, subscription, company, account, limit, pro, free",0.6425172810852381
+9,1,1,"app, language, translation, translate, deepl, use, google, english, good, doesn, work, text",0.6039480722274448
