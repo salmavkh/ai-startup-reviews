@@ -47,9 +47,7 @@ def fetch_page(url: str, page: int) -> str:
 
 
 def extract_next_data(html: str) -> Optional[Dict[str, Any]]:
-    """
-    Pull the Next.js data blob from the page. Trustpilot renders reviews via __NEXT_DATA__.
-    """
+    """Pull the Next.js data blob from the page. Trustpilot renders reviews via __NEXT_DATA__."""
     soup = BeautifulSoup(html, "html.parser")
     for s in soup.find_all("script"):
         t = (s.get("type") or "").lower()
@@ -64,9 +62,7 @@ def extract_next_data(html: str) -> Optional[Dict[str, Any]]:
 
 
 def flatten_reviews(next_data: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """
-    Find reviews array in common Next.js shapes and normalize core fields.
-    """
+    """Find reviews array in common Next.js shapes and normalize core fields."""
     jd = next_data
     reviews = []
     paths = [
@@ -105,6 +101,7 @@ def flatten_reviews(next_data: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def make_review_id(slug: str, rid: Optional[str], published: Optional[str], who: str, title: str, text: str) -> str:
+    """Generate unique ID even when Trustpilot 'id' is missing."""
     if rid:
         return f"tp_{rid}"
     key = f"{slug}||{published or ''}||{who or ''}||{title or ''}||{text or ''}"
@@ -117,8 +114,10 @@ def main():
     platform_id = upsert_platform(conn, TP_NAME)
 
     with open(CSV_PATH, newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
+        reader = list(csv.DictReader(f))
+        total_rows = len(reader)
+
+        for i, row in enumerate(reader, start=1):
             target = (row.get("trustpilot") or "").strip()
             if not target:
                 continue
@@ -127,24 +126,34 @@ def main():
             website = (row.get("website") or "").strip() or None
             base_url, slug = to_company_url(target)
 
+            print(f"\n=== Getting Trustpilot reviews for {name or '(Unnamed Startup)'} ({i}/{total_rows}) ===")
+            print(f"   • URL: {base_url}")
+
             startup_id = upsert_startup(conn, name, website=website)
             upsert_platform_identifier(conn, startup_id, platform_id, external_id=slug, url=base_url)
 
             collected, page = 0, 1
             while collected < DEFAULT_LIMIT:
-                html = fetch_page(base_url, page)
+                try:
+                    html = fetch_page(base_url, page)
+                except Exception as e:
+                    print(f"      ⚠️ Failed to fetch page {page}: {e}")
+                    break
+
                 next_data = extract_next_data(html)
                 if not next_data:
+                    print(f"      ⚠️ No __NEXT_DATA__ found on page {page}.")
                     break
 
                 items = flatten_reviews(next_data)
                 if not items:
+                    print(f"      ⚠️ No reviews found on page {page}.")
                     break
 
+                page_inserted = 0
                 for it in items:
                     title = it.get("title") or ""
                     text = it.get("text") or ""
-                    # --- English-only gate (uses config toggles) ---
                     if not is_english(f"{title} {text}"):
                         continue
 
@@ -171,9 +180,8 @@ def main():
                         "content": text,
                         "rating_original": stars_f,
                         "rating_scale_max": RATING_SCALE_MAX,
-                        # NOTE: no rating_norm01 field anymore
                         "review_date": it.get("published"),
-                        "language": None,            # Trustpilot doesn't expose language reliably
+                        "language": None,   # Trustpilot doesn’t expose language reliably
                         "country_code": it.get("country"),
                         "app_version": None,
                         "reviewer_name": it.get("displayName") or "",
@@ -183,11 +191,21 @@ def main():
                     }
                     upsert_review(conn, review)
                     collected += 1
+                    page_inserted += 1
+
                     if collected >= DEFAULT_LIMIT:
                         break
 
+                print(f"      • Page {page}: inserted {page_inserted} reviews "
+                      f"(total {collected}/{DEFAULT_LIMIT})")
+
+                if page_inserted == 0:
+                    break  # stop if no new reviews found on this page
+
                 page += 1
                 time.sleep(0.5)
+
+            print(f"✅ Done (Trustpilot): {name or '(Unnamed Startup)'} — {collected} reviews inserted\n")
 
     conn.close()
 

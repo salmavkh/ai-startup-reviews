@@ -1,0 +1,63 @@
+﻿no;startup name;website;country;founding year;funding ($M);cluster;Google App Store;Num of Downloads;google_play_id;iOS Store;Num of Downloads2;ios_id;G2;g2_id;Trustpilot;trustpilot_id;Total Reviews;Availability;Notes
+1;Perplexity;https://www.perplexity.ai;;;;1;1118903;;ai.perplexity.app.android;332049;;1668000334;62;;218;;1451232;Available;
+3;Otter.ai;https://otter.ai;;;;1;24806;;com.aisense.otter;46253;;1276437113;419;;513;otter.ai;71991;Available;
+4;Lensa (Prisma Labs);https://lensa-ai.com;;;;1;194914;;com.lensa.app;462;;1436732536;462;;;;195838;Available;
+5;Speechify;https://www.speechify.com;;;;1;;;com.cliffweitzman.speechify2;;;1209815023;;speechify-studio-ai-voice-generator;;speechify.com;0;Available;
+6;QuillBot;https://quillbot.com;;;;1;;;com.quillbot.mobile;;;6463116243;;quillbot;;quillbot.com;0;Available;
+7;Copy.ai;https://www.copy.ai;;;;1;;;;;;;;copy-ai;;copy.ai;0;Available;
+9;Character.AI;https://character.ai;United States;;;1;;;ai.character.app;;;1671705818;;;;character.ai;0;Available;
+10;You.com;https://you.com;;;;1;;;com.you.browser;;;1600782099;;you-com;;you.com;0;Available;
+38;Piction Health;https://www.pictionhealth.com;;;;1;;;;;;;;;;;0;No reviews;
+35;Abridge;https://www.abridge.com;;;;1;;;;37;;1580370720;;;;;37;Available;App not available in Canada
+36;SkinVision;https://www.skinvision.com;;;;1;0;1M+;;156;;545293136;;;37;www.skinvision.com;193;Available;More than one app
+37;Curai Health;https://www.curai.com;;;;1;113;10K+;com.curaihealth;228;;626518877;;;;;341;Available;
+42;Replika AI;https://replika.ai;United States;;;1;517897;10M+;ai.replika.app;13560;;1158555867;;;214;replika.ai;531671;Available;
+43;Midjourney;https://www.midjourney.com;United States;;;1;;;;;;;90;midjourney;276;www.midjourney.com;366;Available;
+11;Scale AI;https://scale.com;;;;2;;;;;;;;;;;0;No reviews;
+12;Weights & Biases (W&B);https://wandb.ai;;;;2;;;;;;;43;weights-biases;;;43;Available;
+13;Cohere;https://cohere.com;;;;2;;;;;;;;;;;0;No reviews;
+14;AssemblyAI;https://www.assemblyai.com;;;;2;;;;;;;88;assemblyai-speech-to-text-api;;;88;Available;
+15;Pinecone;https://www.pinecone.io;;;;2;;;;;;;37;pinecone;2;www.pinecone.io;39;Available;
+16;Akkio;https://www.akkio.com;;;;2;;;;;;;14;akkio;;;14;Available;
+17;Levity;https://levity.ai;;;;2;;;;;;;2;levity;;;2;Available but limited reviews;
+18;Clarifai;https://www.clarifai.com;;;;2;;;;;;;65;clarifai;;;65;Available;
+19;LangChain;https://www.langchain.com;;;;2;;;;;;;36;langchain;;;36;Available;
+20;Modal;https://modal.com;;;;2;;;;;;;;;;;0;No reviews;
+31;Synthesia;https://www.synthesia.io;United Kingdom;;;2;;;;;;;2316;synthesia;1702;synthesia.io;4018;Available;
+32;HeyGen;https://www.heygen.com;United States;;;2;;;;3749;;6711356409;1104;heygen;1422;heygen.com;6275;Available;More than one app
+33;D-ID;https://www.d-id.com;;;;2;41569;1M+;com.deidentification.studio;2.200;;6463755563;96;d-id;26;www.d-id.com;43891;Available;
+34;Luma AI;https://lumalabs.ai;United States;;;2;5138;1M+;ai.lumalabs.polar;2987;;1615849914, 6478852867;;;22;lumalabs.ai;8147;Available;More than one app
+47;Kaedim;https://www.kaedim3d.com;United Kingdom;;;2;;;;;;;;;4;;4;Available but limited reviews;
+40;Hume AI;https://www.hume.ai;United States;;;2;;;;73;;6502917807;;;;;73;Available;
+41;Runway ML;https://runwayml.com;United States;;;2;;;;6786;;1665024375;15;runway-2022-01-04;148;runwayml.com;6949;Available;More than one app
+45;Pika Labs;https://pika.art;United States;;;2;461;;com.mypikaapp;54;;6739827013;;;40;pika.art;555;Available;Need to verify google or ios store
+46;ElevenLabs;https://elevenlabs.io;United States;;;2;53048;;io.elevenlabs.coreapp, io.elevenlabs.readerapp;99;;6743162587;685;elevenlabsio;669;elevenlabs.io;54501;Available;More than one app
+26;Mozart Data;https://www.mozartdata.com;;;;2;;;;;;;68;mozart-data-mozart-data;;;68;Available;
+27;dbt Labs;https://www.getdbt.com;;;;2;;;com.coalesce.ahapp;;;6749007863;179;dbt;;;179;Available;
+48;Uizard;https://uizard.io;Denmark;;;2;;;;;;;45;uizard;4;uizard.io;49;Available;
+49;Leonardo AI;https://leonardo.ai;Australia;;;2;29400;5M+;ai.leonardo.leonardo;6264;;1662773014;21;leonardo-ai;764;leonardo.ai;36449;Available;
+56;SoundHound;https://www.soundhound.com;United States;;;2;11500;;com.melodis.midomiMusicIdentifier.freemium;893;;355554941, 1032432287;8;;;;12401;Available;
+21;Hex;https://hex.tech;;;;3;;;;;;;260;hex-tech-hex;;;260;Available;
+22;Metabase;https://www.metabase.com;;;;3;;;;;;;132;metabase;;;132;Available;
+23;Mode;https://mode.com;;;;3;;;;;;;330;mode-mode;;;330;Available;g2: mode-mode
+24;ChartHop;https://www.charthop.com;;;;3;0;;;;;;154;charthop;;;154;Available;
+25;Pigment;https://www.gopigment.com;;;;3;;;;;;;92;pigment-2024-01-19;;;92;Available;
+28;Sigma Computing;https://www.sigmacomputing.com;;;;3;;;;;;;516;sigma-computing-sigma;;;516;Available;g2: sigma-computing-sigma
+30;Lightdash;https://www.lightdash.com;;;;3;;;;;;;16;lightdash;;;16;Available;
+29;Sisu Data;https://sisudata.com;;;;3;;;;;;;;;;;0;Web cannot be accessed;
+44;Inflection AI;https://inflection.ai;United States;;;4;4204;500K+;ai.inflection.pi;2244;;6445815935;;;;;6448;Available;
+39;Percepto;https://percepto.co;Israel;;;4;;;;;;;;;;;0;No reviews;
+50;OpenAI;https://openai.com;United States;;;4;29112373;500M+;com.openai.chatgpt, com.openai.sora;3954219;;6448311069;1267;chatgpt;559;openai.com;33068418;Available;More than one app
+51;Anthropic;https://www.anthropic.com;United States;;;4;125711;;com.anthropic.claude;27776;;6473753684;62;anthropic-claude;58;anthropic.com;153607;Available;More than one app
+52;DeepL;https://www.deepl.com;Germany;;;4;369106;;com.deepl.mobiletranslator;13130;;1552407475;91;deepl;480;www.deepl.com;382807;Available;
+54;Skydio;https://www.skydio.com;United States;;;4;155;;com.skydio.r3;9;;1463672502;1;skydio;3;skydio.com;168;Available;
+55;Starship Technologies;https://www.starship.xyz;Estonia;;;4;11408;;xyz.starship.deliveries;15714;;1278308166;;;26;www.starship.xyz;27148;Available;
+57;Waymo;https://waymo.com;United States;;;4;33836;1M+;com.waymo.carapp;139642;;1343524838;;;;;173478;Available;
+58;Zipline;https://www.zipline.com;United States;;;4;261;;com.flyzipline.orderingapp;797;;6472111511;;;;;1058;Available;
+;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;Total reviews;36240147;;
+;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;Cluster 1;2251303;;
+;;;;;;;;;;;;;;;;Cluster 2;124709;;
+;;;;;;;;;;;;;;;;Cluster 3;50350;;
+;;;;;;;;;;;;;;;;Cluster 4;33806684;;
