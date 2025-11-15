@@ -28,7 +28,7 @@ def call_openai(api_key: str, prompt: str) -> str:
     url = "https://api.openai.com/v1/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}"}
     payload = {
-        "model": "gpt-4o-mini",   # adjust if needed
+        "model": "gpt-4.1-mini",   # adjust if needed
         "temperature": 0.0,
         "max_tokens": 5,
         "messages": [
@@ -47,7 +47,7 @@ def call_openai(api_key: str, prompt: str) -> str:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in_csv", default="./runs/sampled_reviews.csv")
-    ap.add_argument("--prompt", default="./prompt/llms_labelling_prompt.txt")
+    ap.add_argument("--prompt", default="./prompt/prompt_improved.txt")
     ap.add_argument("--out", default="./runs/openai.csv")
     ap.add_argument("--log", default="./runs/openai_errors.jsonl")
     ap.add_argument("--sleep_ms", type=int, default=1200, help="extra delay between calls (ms)")
