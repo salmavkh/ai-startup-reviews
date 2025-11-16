@@ -20,3 +20,8 @@ models/
 *.tmp
 __pycache__/
 *.ipynb_checkpoints
+
+# ---- folders ----
+emotion_modelling/replicate_paper/*
+!emotion_modelling/replicate_paper/**/*.py
+!emotion_modelling/replicate_paper/*.py
