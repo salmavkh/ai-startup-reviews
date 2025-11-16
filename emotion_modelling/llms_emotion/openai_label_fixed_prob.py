@@ -2,164 +2,154 @@
 """
 Script B: Label reviews with emotion probabilities from a fixed set using OpenAI.
 
-Reads a CSV (e.g., sampled_reviews_100.csv) with columns:
-    review_id, content, ...
+Input CSV (from sample_100_reviews.py) must have:
+    review_pk, content, cluster
 
 For each review, asks the model to assign probabilities over EMOTIONS.
-Writes a CSV with columns:
-    review_id, emotion_<name> for each emotion.
 
-Usage:
-    python label_emotions_fixed.py sampled_reviews_100.csv fixed_emotions.csv
+Output CSV:
+    ./runs/fixed_emotions.csv
+with columns:
+    review_pk, cluster, emotion_joy, emotion_sadness, ..., emotion_neutral
 """
 
-import argparse
-import json
 import os
 import time
-from typing import List, Dict
-
+import json
+import requests
 import pandas as pd
-from openai import OpenAI
 
-# You can change this list if you want a different fixed set
+# --- Load .env from ../../.env relative to this script ---
+from dotenv import load_dotenv
+
+BASE_DIR = os.path.dirname(__file__)
+ENV_PATH = os.path.abspath(os.path.join(BASE_DIR, "..", "..", ".env"))
+load_dotenv(ENV_PATH)
+# ---------------------------------------------------------
+
+API_KEY = os.getenv("OPENAI_API_KEY")
+if not API_KEY:
+    raise SystemExit("OPENAI_API_KEY not set (looked in ../../.env)")
+
+# Fixed set of emotions for probability distribution
 EMOTIONS = ["joy", "sadness", "anger", "fear", "surprise", "disgust", "neutral"]
 
+IN_CSV   = "./sampled_reviews_100.csv"
+OUT_CSV  = "./runs/fixed_emotions.csv"
+LOG_PATH = "./runs/fixed_emotions_errors.jsonl"
+SLEEP_MS = 1200  # extra delay between calls (ms)
 
-def build_prompt_reviews(batch) -> str:
-    """Build the JSON string with reviews for the user message."""
-    reviews = [
+
+def call_openai_probs(review_text: str) -> dict:
+    """
+    Ask the model to return probabilities over EMOTIONS for a single review.
+
+    Expected JSON response from the model, e.g.:
         {
-            "review_id": str(row["review_id"]),
-            "content": str(row["content"]),
+          "joy": 0.1,
+          "sadness": 0.2,
+          ...
+          "neutral": 0.3
         }
-        for _, row in batch.iterrows()
-    ]
-    return json.dumps({"reviews": reviews}, ensure_ascii=False)
-
-
-def call_openai_fixed(client: OpenAI, batch_df: pd.DataFrame, model: str) -> List[Dict]:
     """
-    Call OpenAI to get emotion probabilities for a batch of reviews.
-    Returns a list of dicts: {review_id, probs: {emotion: p, ...}}.
-    """
-    user_payload = build_prompt_reviews(batch_df)
+    url = "https://api.openai.com/v1/chat/completions"
+    headers = {"Authorization": f"Bearer {API_KEY}"}
+    emotion_list = ", ".join(EMOTIONS)
 
     system_msg = (
         "You are an emotion-annotation assistant for app reviews.\n"
-        f"For each review, estimate the probability that its overall emotional tone "
-        f"belongs to each of the following emotion categories: {', '.join(EMOTIONS)}.\n\n"
+        f"For the given review, estimate the probability that its overall emotional tone "
+        f"belongs to each of these emotion categories: {emotion_list}.\n\n"
         "Requirements:\n"
-        f"- For each review, output probabilities for *all* {len(EMOTIONS)} emotions.\n"
-        "- Probabilities must be between 0 and 1 and should sum to 1 "
-        "(small rounding error is okay).\n"
+        f"- Output probabilities for ALL of these emotions: {emotion_list}.\n"
+        "- Each probability must be between 0 and 1.\n"
+        "- Probabilities should sum to 1 (small rounding error is okay).\n"
         "- Use 'neutral' when the review is mostly factual, mixed, or not strongly emotional.\n"
-        "- Respond ONLY with valid JSON matching this schema:\n"
-        '[\n'
-        '  {\n'
-        '    "review_id": "string",\n'
-        '    "probs": {\n'
-        '      "joy": 0.0,\n'
-        '      "sadness": 0.0,\n'
-        '      "...": 0.0\n'
-        '    }\n'
-        '  }, ...\n'
-        ']'
+        "- Respond ONLY with a single JSON object, no extra text. Example:\n"
+        '{\"joy\": 0.3, \"sadness\": 0.1, \"anger\": 0.0, \"fear\": 0.0, '
+        '\"surprise\": 0.1, \"disgust\": 0.0, \"neutral\": 0.5}'
     )
 
-    resp = client.chat.completions.create(
-        model=model,
-        response_format={"type": "json_object"},
-        messages=[
+    user_msg = f"Review text:\n\"{review_text}\""
+
+    payload = {
+        "model": "gpt-4.1-mini",
+        "temperature": 0.0,
+        "max_tokens": 200,
+        "messages": [
             {"role": "system", "content": system_msg},
-            {
-                "role": "user",
-                "content": (
-                    "Here is the list of reviews as JSON. "
-                    "Return the emotion probabilities as described.\n\n"
-                    f"{user_payload}"
-                ),
-            },
+            {"role": "user", "content": user_msg},
         ],
-    )
+    }
 
-    # response_format=json_object => content is a single JSON object/string
-    content = resp.choices[0].message.content
-    data = json.loads(content)
+    r = requests.post(url, json=payload, headers=headers, timeout=60)
+    if r.status_code == 429:
+        retry_after = float(r.headers.get("Retry-After", "1"))
+        time.sleep(max(1.0, retry_after))
+    r.raise_for_status()
+    content = r.json()["choices"][0]["message"]["content"]
 
-    # You can either return data directly (if it’s already a list)
-    # or if you wrapped it, adapt here.
-    # Expecting data to be like {"results": [ ... ]} or just [ ... ].
-    if isinstance(data, dict) and "results" in data:
-        return data["results"]
-    elif isinstance(data, list):
-        return data
-    else:
-        raise ValueError(f"Unexpected JSON structure from model: {data}")
+    # Try to parse JSON from the response
+    try:
+        probs = json.loads(content)
+    except json.JSONDecodeError:
+        # Fallback: try to grab substring between first '{' and last '}'
+        start = content.find("{")
+        end = content.rfind("}") + 1
+        if start == -1 or end == 0:
+            raise
+        probs = json.loads(content[start:end])
+
+    return probs
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("in_csv", help="Input CSV (e.g., sampled_reviews_100.csv)")
-    parser.add_argument("out_csv", help="Output CSV for emotion probabilities")
-    parser.add_argument(
-        "--model",
-        default="gpt-4.1-mini",
-        help="OpenAI model name (default: gpt-4.1-mini)",
-    )
-    parser.add_argument(
-        "--batch-size",
-        type=int,
-        default=10,
-        help="Number of reviews per API call (default: 10)",
-    )
-    args = parser.parse_args()
+    df = pd.read_csv(IN_CSV)
+    required_cols = {"review_pk", "content", "cluster"}
+    if not required_cols.issubset(df.columns):
+        raise SystemExit(f"Input CSV must have columns: {required_cols}")
 
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        raise RuntimeError("Please set OPENAI_API_KEY in your environment.")
+    os.makedirs(os.path.dirname(OUT_CSV), exist_ok=True)
+    os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
 
-    client = OpenAI(api_key=api_key)
+    out_rows = []
 
-    df = pd.read_csv(args.in_csv)
-    if "review_id" not in df.columns or "content" not in df.columns:
-        raise ValueError("CSV must contain columns 'review_id' and 'content'.")
+    for i, row in df.iterrows():
+        pk = row["review_pk"]
+        text = str(row["content"])
+        cluster = row["cluster"]
 
-    results_rows = []
+        try:
+            probs = call_openai_probs(text)
+        except Exception as e:
+            probs = {}
+            with open(LOG_PATH, "a", encoding="utf-8") as f:
+                f.write(
+                    json.dumps(
+                        {"i": int(i), "review_pk": pk, "error": str(e)}
+                    )
+                    + "\n"
+                )
 
-    for start in range(0, len(df), args.batch_size):
-        batch_df = df.iloc[start : start + args.batch_size]
-        print(f"Processing rows {start}–{start + len(batch_df) - 1} ...")
-
-        # Basic retry loop
-        for attempt in range(3):
+        # Build output row with all emotions
+        row_out = {
+            "review_pk": pk,
+            "cluster": cluster,
+        }
+        for emo in EMOTIONS:
             try:
-                batch_results = call_openai_fixed(client, batch_df, args.model)
-                break
-            except Exception as e:
-                print(f"Error on attempt {attempt + 1}: {e}")
-                if attempt == 2:
-                    raise
-                time.sleep(2 ** attempt)
+                row_out[f"emotion_{emo}"] = float(probs.get(emo, 0.0))
+            except Exception:
+                row_out[f"emotion_{emo}"] = ""
+        out_rows.append(row_out)
 
-        # Map output back to rows
-        probs_by_id = {str(item["review_id"]): item["probs"] for item in batch_results}
+        if SLEEP_MS > 0:
+            time.sleep(SLEEP_MS / 1000.0)
+        if (i + 1) % 20 == 0:
+            print(f"[fixed] processed {i+1}/{len(df)}")
 
-        for _, row in batch_df.iterrows():
-            rid = str(row["review_id"])
-            probs = probs_by_id.get(rid)
-            if probs is None:
-                # if model skipped something, fill with NaN
-                probs = {emotion: float("nan") for emotion in EMOTIONS}
-
-            out_row = {"review_id": rid}
-            for emotion in EMOTIONS:
-                out_row[f"emotion_{emotion}"] = float(probs.get(emotion, 0.0))
-            results_rows.append(out_row)
-
-    out_df = pd.DataFrame(results_rows)
-    out_df.to_csv(args.out_csv, index=False)
-    print(f"✅ Wrote fixed emotion probabilities to {args.out_csv}")
+    pd.DataFrame(out_rows).to_csv(OUT_CSV, index=False)
+    print(f"Saved fixed emotion probabilities to {OUT_CSV}")
 
 
 if __name__ == "__main__":

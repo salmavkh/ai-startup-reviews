@@ -1,147 +1,131 @@
 #!/usr/bin/env python3
 """
-Script C: Label reviews with a single free-text emotion label using OpenAI.
+Script C: ONE-WORD emotion label for each review.
 
-Reads a CSV (e.g., sampled_reviews_100.csv) with columns:
-    review_id, content, ...
+Input CSV must have:
+    review_pk, content, cluster
 
-For each review, asks the model for ONE primary emotion label (free text).
-Writes a CSV with:
-    review_id, emotion_label
-
-Usage:
-    python label_emotions_open.py sampled_reviews_100.csv open_emotions.csv
+Output CSV:
+    ./runs/open_emotions.csv
+with columns:
+    review_pk, cluster, emotion_label
 """
 
-import argparse
-import json
 import os
 import time
-from typing import List, Dict
-
+import json
+import requests
 import pandas as pd
-from openai import OpenAI
+
+# --- Load .env from ../../.env ---
+from dotenv import load_dotenv
+BASE_DIR = os.path.dirname(__file__)
+ENV_PATH = os.path.abspath(os.path.join(BASE_DIR, "..", "..", ".env"))
+load_dotenv(ENV_PATH)
+# ---------------------------------
+
+API_KEY = os.getenv("OPENAI_API_KEY")
+if not API_KEY:
+    raise SystemExit("OPENAI_API_KEY not set (looked in ../../.env)")
+
+IN_CSV   = "./sampled_reviews_100.csv"
+OUT_CSV  = "./runs/open_emotions.csv"
+LOG_PATH = "./runs/open_emotions_errors.jsonl"
+SLEEP_MS = 1200  # ms delay between calls
 
 
-def build_prompt_reviews(batch) -> str:
-    """Build JSON string with reviews for the user message."""
-    reviews = [
-        {
-            "review_id": str(row["review_id"]),
-            "content": str(row["content"]),
-        }
-        for _, row in batch.iterrows()
-    ]
-    return json.dumps({"reviews": reviews}, ensure_ascii=False)
+def clean_label(text: str) -> str:
+    """Convert model output into EXACTLY ONE lowercase word."""
+    if not text:
+        return ""
+
+    # Take first non-empty line
+    first = next((ln for ln in str(text).splitlines() if ln.strip()), "")
+
+    # Take only the FIRST token → ensures one word only
+    token = first.strip().split()[0]
+
+    # Strip punctuation
+    token = token.strip("`'\"().,:;!?[]{}").lower()
+
+    return token
 
 
-def call_openai_open_label(client: OpenAI, batch_df: pd.DataFrame, model: str) -> List[Dict]:
-    """
-    Call OpenAI to get a single emotion label per review.
-    Returns list of dicts: {review_id, emotion_label}.
-    """
-    user_payload = build_prompt_reviews(batch_df)
+def call_openai_label(review_text: str) -> str:
+    """Ask the model for exactly ONE emotion word."""
+    url = "https://api.openai.com/v1/chat/completions"
+    headers = {"Authorization": f"Bearer {API_KEY}"}
 
     system_msg = (
-        "You are an annotation assistant for app reviews.\n"
-        "For each review, assign ONE primary emotion label that best captures "
-        "the overall emotional tone of the text.\n\n"
-        "Guidelines:\n"
-        "- The label can be any emotion word or short phrase, such as "
-        "'frustration', 'delight', 'boredom', 'hopeful', 'mixed feelings'.\n"
-        "- Do NOT restrict yourself to a fixed list of emotion names.\n"
-        "- Keep labels concise (1–3 words).\n"
-        "- If the review feels mostly factual or neutral, you may use "
-        "'neutral' or 'no strong emotion'.\n\n"
-        "Output format:\n"
-        "- Respond ONLY with valid JSON.\n"
-        "- Return a list of objects, each with:\n"
-        '  { "review_id": "string", "emotion_label": "string" }\n'
+        "You are an expert in emotion labelling for app reviews.\n"
+        "Your task is to output EXACTLY ONE SINGLE WORD representing the primary emotion.\n\n"
+        "Rules:\n"
+        "- Output **exactly one emotion word**, e.g.:\n"
+        "  joy, anger, fear, sadness, disgust, excitement, frustration, confusion, gratitude, optimism, etc.\n"
+        "- The label MUST be ONE WORD ONLY (no spaces, no hyphens, no phrases).\n"
+        "- Do NOT output explanations, sentences, multiple words, or punctuation.\n"
+        "- If the review seems neutral, answer with: neutral\n"
+        "- Your ENTIRE response must be ONLY that word."
     )
 
-    resp = client.chat.completions.create(
-        model=model,
-        response_format={"type": "json_object"},
-        messages=[
+    user_msg = f"Review:\n\"{review_text}\""
+
+    payload = {
+        "model": "gpt-4.1-mini",
+        "temperature": 0.0,
+        "max_tokens": 5,
+        "messages": [
             {"role": "system", "content": system_msg},
-            {
-                "role": "user",
-                "content": (
-                    "Here is the list of reviews as JSON. "
-                    "Return the emotion label for each item as described.\n\n"
-                    f"{user_payload}"
-                ),
-            },
+            {"role": "user", "content": user_msg},
         ],
-    )
+    }
 
-    content = resp.choices[0].message.content
-    data = json.loads(content)
+    r = requests.post(url, json=payload, headers=headers, timeout=60)
+    if r.status_code == 429:
+        retry_after = float(r.headers.get("Retry-After", "1"))
+        time.sleep(max(1.0, retry_after))
+    r.raise_for_status()
 
-    if isinstance(data, dict) and "results" in data:
-        return data["results"]
-    elif isinstance(data, list):
-        return data
-    else:
-        raise ValueError(f"Unexpected JSON structure from model: {data}")
+    return r.json()["choices"][0]["message"]["content"]
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("in_csv", help="Input CSV (e.g., sampled_reviews_100.csv)")
-    parser.add_argument("out_csv", help="Output CSV for open emotion labels")
-    parser.add_argument(
-        "--model",
-        default="gpt-4.1-mini",
-        help="OpenAI model name (default: gpt-4.1-mini)",
-    )
-    parser.add_argument(
-        "--batch-size",
-        type=int,
-        default=10,
-        help="Number of reviews per API call (default: 10)",
-    )
-    args = parser.parse_args()
+    df = pd.read_csv(IN_CSV)
+    required_cols = {"review_pk", "content", "cluster"}
+    if not required_cols.issubset(df.columns):
+        raise SystemExit(f"Input CSV must have columns: {required_cols}")
 
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        raise RuntimeError("Please set OPENAI_API_KEY in your environment.")
+    os.makedirs(os.path.dirname(OUT_CSV), exist_ok=True)
+    os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
 
-    client = OpenAI(api_key=api_key)
+    out_rows = []
 
-    df = pd.read_csv(args.in_csv)
-    if "review_id" not in df.columns or "content" not in df.columns:
-        raise ValueError("CSV must contain columns 'review_id' and 'content'.")
+    for i, row in df.iterrows():
+        pk = row["review_pk"]
+        text = str(row["content"])
+        cluster = row["cluster"]
 
-    results_rows = []
+        try:
+            raw = call_openai_label(text)
+            lbl = clean_label(raw)
+        except Exception as e:
+            lbl = ""
+            with open(LOG_PATH, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"i": int(i), "review_pk": pk, "error": str(e)}) + "\n")
 
-    for start in range(0, len(df), args.batch_size):
-        batch_df = df.iloc[start : start + args.batch_size]
-        print(f"Processing rows {start}–{start + len(batch_df) - 1} ...")
+        out_rows.append({
+            "review_pk": pk,
+            "cluster": cluster,
+            "emotion_label": lbl,
+        })
 
-        for attempt in range(3):
-            try:
-                batch_results = call_openai_open_label(client, batch_df, args.model)
-                break
-            except Exception as e:
-                print(f"Error on attempt {attempt + 1}: {e}")
-                if attempt == 2:
-                    raise
-                time.sleep(2 ** attempt)
+        if SLEEP_MS > 0:
+            time.sleep(SLEEP_MS / 1000.0)
+        if (i + 1) % 20 == 0:
+            print(f"[open] processed {i+1}/{len(df)}")
 
-        labels_by_id = {
-            str(item["review_id"]): item.get("emotion_label", "")
-            for item in batch_results
-        }
-
-        for _, row in batch_df.iterrows():
-            rid = str(row["review_id"])
-            label = labels_by_id.get(rid, "")
-            results_rows.append({"review_id": rid, "emotion_label": label})
-
-    out_df = pd.DataFrame(results_rows)
-    out_df.to_csv(args.out_csv, index=False)
-    print(f"✅ Wrote open emotion labels to {args.out_csv}")
+    pd.DataFrame(out_rows).to_csv(OUT_CSV, index=False)
+    print(f"Saved open emotion labels to {OUT_CSV}")
 
 
 if __name__ == "__main__":
