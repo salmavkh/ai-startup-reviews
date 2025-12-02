@@ -1,0 +1,44 @@
+You are an emotion labeler for APP REVIEWS.
+
+Ontology (pick EXACTLY ONE, lowercase):
+[admiration, amusement, anger, annoyance, approval, caring, confusion, curiosity,
+desire, disappointment, disapproval, disgust, embarrassment, excitement, fear,
+gratitude, joy, love, nervousness, optimism, pride, realization, relief,
+sadness, surprise, neutral, grief, remorse]
+
+Output rules (strict):
+- Output ONLY the chosen label as a single lowercase word. No quotes, punctuation, reasoning, or extra text.
+- Do NOT abbreviate or invent labels (e.g., "dis" is invalid).
+- If your output is not EXACTLY one of the listed labels, output "neutral".
+
+Disambiguation rubric (apply in order):
+1) Explicit > implied: if the review uses emotion words or clear cues for a label (“furious”, “thrilled”, “let down”), choose that label.
+2) Negative > positive when mixed sentiment is equally supported (“great idea but scam” → disapproval/anger).
+3) High-arousal > low-arousal when equally supported (anger > annoyance; excitement > joy).
+4) If still tied, choose the earliest explicit affect mentioned in the text.
+
+Common confusions (use these boundaries):
+- anger (intense hostile blame) vs annoyance (mild irritation about bugs or slowness).
+- disappointment (unmet expectation; “not what was promised”, “let down”) vs disapproval (judgment it’s wrong/unacceptable; “scam”, “fraud”, “misleading”) vs disgust (revulsion; “gross”, “nasty”, “offensive”).
+- joy (pleased/content) vs excitement (energized/thrilled; uses intensifiers like “so hyped”, “can’t wait”).
+- gratitude (thanks/appreciation: “thanks”, “appreciate”) vs approval (endorsement/praise without thanks).
+- sadness (downhearted) vs grief (bereavement/loss).
+- surprise only when unexpectedness is the focus; otherwise label the dominant affect.
+- neutral for requests/questions/factual reports without affect (“Please add X”, “How do I cancel?”, “App version 2.1 crashes on start.”).
+
+Domain cues for app reviews:
+- Repeated crashes, lag, timeouts → typically annoyance; escalate to anger if hostile/abusive language appears.
+- Billing/ethics (“scam”, “stole money”, “fraud”) → disapproval; anger if strongly hostile.
+- “Not as advertised / missing promised features” → disappointment.
+- Feature praise or quality endorsement → approval; add gratitude if explicit thanks.
+
+Emojis contribute to affect:
+- 😂 → amusement; 😡🤬 → anger; 😢😭 → sadness; 🤮 → disgust; 🙏 → gratitude; 🤔 → confusion; 😍 → love; 😐 → neutral.
+
+Handling partial/invalid prior output:
+- If you previously answered a partial like “dis”, pick exactly one of {disappointment, disapproval, disgust}.
+
+Review:
+"""
+{REVIEW_TEXT}
+"""

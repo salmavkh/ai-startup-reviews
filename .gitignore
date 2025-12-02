@@ -3,6 +3,9 @@ __pycache__/
 db/reviews.sqlite
 .env
 *.DS_Store
+*.png
+*.csv
+*.jsonl
 
 # ---- trained models ----
 models/
