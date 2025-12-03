@@ -6,6 +6,9 @@ db/reviews.sqlite
 *.png
 *.csv
 *.jsonl
+*.pdf
+venv/
+*.txt
 
 # ---- trained models ----
 models/
