@@ -12,7 +12,7 @@ Ridge regression for valence & arousal with Optuna hyperparameter tuning.
 Assumes:
 - Database at ../db/reviews.sqlite
 - Table `reviews` with column `content`
-- Table `review_vad` with columns: review_pk, valence, arousal
+- Table `review_vad_dominant_polarity` with columns: review_pk, valence, arousal
 """
 
 import sqlite3
@@ -52,10 +52,11 @@ def load_data(db_path: Path):
         """
         SELECT r.content, rv.valence, rv.arousal
         FROM reviews AS r
-        JOIN review_vad AS rv
+        JOIN review_vad_dominant_polarity AS rv
             ON r.review_pk = rv.review_pk
         WHERE rv.valence IS NOT NULL
           AND rv.arousal IS NOT NULL
+          AND rv.low_confidence = 0
         """
     )
 
@@ -147,7 +148,7 @@ def main():
 
     print("Starting Optuna study for Ridge hyperparameters...")
     study = optuna.create_study(direction="minimize")
-    study.optimize(objective, n_trials=200, show_progress_bar=False)
+    study.optimize(objective, n_trials=60, show_progress_bar=False)
 
     print("\nBest trial:")
     print(f"  Value (negative R²): {study.best_value:.4f}")

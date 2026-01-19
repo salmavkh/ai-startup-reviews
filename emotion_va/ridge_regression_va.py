@@ -6,7 +6,7 @@ from review text (weak labels from NRC VAD), and visualize predictions.
 Assumes:
 - Database at ../db/reviews.sqlite
 - Table `reviews` with column `content`
-- Table `review_vad` with columns: review_pk, valence, arousal
+- Table `review_vad_dominant_polarity` with columns: review_pk, valence, arousal
 """
 
 import sqlite3
@@ -38,10 +38,11 @@ def load_data(db_path: Path):
         """
         SELECT r.content, rv.valence, rv.arousal
         FROM reviews AS r
-        JOIN review_vad AS rv
+        JOIN review_vad_dominant_polarity AS rv
             ON r.review_pk = rv.review_pk
         WHERE rv.valence IS NOT NULL
           AND rv.arousal IS NOT NULL
+          AND rv.low_confidence = 0
         """
     )
 

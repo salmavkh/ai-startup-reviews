@@ -37,7 +37,7 @@ def load_data(db_path: Path):
             matched_tokens,
             total_tokens,
             rating_norm01
-        FROM review_vad
+        FROM review_vad_dominant_polarity
         WHERE valence IS NOT NULL
           AND arousal IS NOT NULL
           AND total_tokens IS NOT NULL

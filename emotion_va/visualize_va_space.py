@@ -31,7 +31,7 @@ def load_va(db_path: Path):
 
     cur.execute("""
         SELECT valence, arousal
-        FROM review_vad
+        FROM review_vad_segmented
         WHERE valence IS NOT NULL AND arousal IS NOT NULL
     """)
 
