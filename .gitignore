@@ -9,6 +9,7 @@ db/reviews.sqlite
 *.pdf
 venv/
 *.txt
+*.xlsx
 
 # ---- trained models ----
 models/
@@ -31,3 +32,4 @@ __pycache__/
 emotion_modelling/replicate_paper/*
 !emotion_modelling/replicate_paper/**/*.py
 !emotion_modelling/replicate_paper/*.py
+
