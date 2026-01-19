@@ -15,10 +15,10 @@ gensim
 nltk
 bertopic
 top2vec
-sqlite3
 tqdm
 tensorflow
 tensorflow_hub
 tensorflow_text
 tomotopy
 hf_transfer
+torch

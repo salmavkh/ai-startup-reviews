@@ -2,12 +2,12 @@
 # -*- coding: utf-8 -*-
 
 """
-Compare LLM labels (Groq, Mistral) to human emotion labels.
+Compare LLM labels (Groq, OpenAI) to human emotion labels.
 
 Inputs (CSV, all with a 'Content' column):
 - ./runs/sampled_reviews_with_labels.csv  (columns: Content, emotion)   # human labels
 - ./runs/groq.csv                         (columns: Content, label_groq)
-- ./runs/mistral.csv                      (columns: Content, label_mistral)
+- ./runs/openai.csv                       (columns: Content, label_openai)
 
 Outputs:
 - ./runs/metrics/summary_metrics.csv
@@ -34,7 +34,7 @@ from sklearn.metrics import (
 # --------------------------
 HUMAN_CSV   = "./runs/sampled_reviews_with_labels.csv"
 GROQ_CSV    = "./runs/groq.csv"
-MISTRAL_CSV = "./runs/mistral.csv"
+OPENAI_CSV  = "./runs/openai.csv"
 
 OUT_DIR = "./runs/metrics"
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -61,7 +61,6 @@ def normalize_label(x):
     if s == "" or s.lower() in {"none", "nan"}:
         return None
     s = s.lower()
-    # keep only labels from the label set, else treat as None (optional)
     if LABEL_SET and (s not in LABEL_SET):
         return None
     return s
@@ -69,29 +68,28 @@ def normalize_label(x):
 def load_and_merge():
     df_h = pd.read_csv(HUMAN_CSV)
     df_g = pd.read_csv(GROQ_CSV)
-    df_m = pd.read_csv(MISTRAL_CSV)
+    df_o = pd.read_csv(OPENAI_CSV)
 
     # Basic sanity checks
     for df, need_cols in [
         (df_h, {"Content","emotion"}),
         (df_g, {"Content","label_groq"}),
-        (df_m, {"Content","label_mistral"})
+        (df_o, {"Content","label_openai"})
     ]:
         missing = need_cols - set(df.columns)
         if missing:
             raise ValueError(f"Missing columns {missing} in one of the CSVs")
 
     # Normalize keys & labels
-    df_h["Content"] = df_h["Content"].astype(str)
-    df_g["Content"] = df_g["Content"].astype(str)
-    df_m["Content"] = df_m["Content"].astype(str)
+    for df in (df_h, df_g, df_o):
+        df["Content"] = df["Content"].astype(str)
 
     df_h["emotion"]        = df_h["emotion"].apply(normalize_label)
     df_g["label_groq"]     = df_g["label_groq"].apply(normalize_label)
-    df_m["label_mistral"]  = df_m["label_mistral"].apply(normalize_label)
+    df_o["label_openai"]   = df_o["label_openai"].apply(normalize_label)
 
     # Inner join on Content (only compare overlapping rows)
-    merged = df_h.merge(df_g, on="Content", how="inner").merge(df_m, on="Content", how="inner")
+    merged = df_h.merge(df_g, on="Content", how="inner").merge(df_o, on="Content", how="inner")
 
     # Drop rows with missing human labels (if any)
     merged = merged[merged["emotion"].notna()].copy()
@@ -116,7 +114,7 @@ def compute_core_metrics(df, pred_col, gold_col="emotion"):
         mask_non_blank = ~blanks_mask
         y_true_nb = list(pd.Series(y_true)[mask_non_blank])
         y_pred_nb = list(pd.Series(y_pred)[mask_non_blank])
-        acc_cond = sum(pd.Series(y_true_nb) == pd.Series(y_pred_nb)) / len(y_true_nb)
+        acc_cond  = sum(pd.Series(y_true_nb) == pd.Series(y_pred_nb)) / len(y_true_nb)
         f1_macro   = f1_score(y_true_nb, y_pred_nb, average="macro", labels=LABEL_SET, zero_division=0)
         f1_weight  = f1_score(y_true_nb, y_pred_nb, average="weighted", labels=LABEL_SET, zero_division=0)
         prec_macro = precision_score(y_true_nb, y_pred_nb, average="macro", labels=LABEL_SET, zero_division=0)
@@ -149,7 +147,6 @@ def per_emotion_table(df, pred_col, gold_col="emotion"):
     y_true = df.loc[mask, gold_col]
     y_pred = df.loc[mask, pred_col]
 
-    # classification_report as dict
     rpt = classification_report(
         y_true, y_pred, labels=LABEL_SET, output_dict=True, zero_division=0
     )
@@ -158,7 +155,6 @@ def per_emotion_table(df, pred_col, gold_col="emotion"):
     for emo in LABEL_SET:
         if emo in rpt:
             pr = rpt[emo]
-            # "class accuracy": among gold==emo, how many predicted emo
             support = int(pr.get("support", 0))
             rows.append({
                 "emotion": emo,
@@ -166,17 +162,17 @@ def per_emotion_table(df, pred_col, gold_col="emotion"):
                 "precision": pr.get("precision", 0.0),
                 "recall": pr.get("recall", 0.0),
                 "f1": pr.get("f1-score", 0.0),
-                "accuracy_class": pr.get("recall", 0.0)  # recall == per-class accuracy on positives
+                "accuracy_class": pr.get("recall", 0.0)
             })
     return pd.DataFrame(rows)
 
-def plot_grouped_bars(core_groq, core_mistral, out_path):
+def plot_grouped_bars(core_groq, core_openai, out_path):
     metrics = ["accuracy_strict","accuracy_conditional","blank_rate"]
     labels = ["Accuracy (strict)","Accuracy (non-blank)","Blank rate"]
-    models = ["Groq","Mistral"]
+    models = ["Groq","OpenAI"]
     data = np.array([
         [core_groq[m] for m in metrics],
-        [core_mistral[m] for m in metrics]
+        [core_openai[m] for m in metrics]
     ]) * 100.0
 
     fig, ax = plt.subplots(figsize=(8,5))
@@ -198,7 +194,6 @@ def plot_grouped_bars(core_groq, core_mistral, out_path):
     plt.close(fig)
 
 def plot_stacked_bars(df, out_path):
-    # Build stacked breakdown for each model
     def breakdown(pred_col):
         n = len(df)
         blanks = df[pred_col].isna().sum()
@@ -207,12 +202,12 @@ def plot_stacked_bars(df, out_path):
         return correct/n*100, incorrect/n*100, blanks/n*100
 
     c_g, i_g, b_g = breakdown("label_groq")
-    c_m, i_m, b_m = breakdown("label_mistral")
+    c_o, i_o, b_o = breakdown("label_openai")
 
-    models = ["Groq","Mistral"]
-    correct  = [c_g, c_m]
-    incorrect= [i_g, i_m]
-    blanks   = [b_g, b_m]
+    models = ["Groq","OpenAI"]
+    correct   = [c_g, c_o]
+    incorrect = [i_g, i_o]
+    blanks    = [b_g, b_o]
 
     fig, ax = plt.subplots(figsize=(7,4.5))
     x = np.arange(len(models))
@@ -234,25 +229,23 @@ def plot_stacked_bars(df, out_path):
     fig.savefig(out_path, dpi=200)
     plt.close(fig)
 
-def plot_per_emotion_f1(df_groq, df_mistral, out_path, top_k=None):
-    # merge on emotion; keep only emotions with support>0 in either
+def plot_per_emotion_f1(df_groq, df_openai, out_path, top_k=None):
     g = df_groq.rename(columns={"f1":"f1_groq","support":"support_g"})
-    m = df_mistral.rename(columns={"f1":"f1_mistral","support":"support_m"})
-    j = g.merge(m, on="emotion", how="outer").fillna(0)
-    # Optionally, pick top_k by total support
-    j["total_support"] = j["support_g"] + j["support_m"]
+    o = df_openai.rename(columns={"f1":"f1_openai","support":"support_o"})
+    j = g.merge(o, on="emotion", how="outer").fillna(0)
+    j["total_support"] = j["support_g"] + j["support_o"]
     if top_k:
         j = j.sort_values("total_support", ascending=False).head(top_k)
 
     emotions = j["emotion"].tolist()
     f1g = j["f1_groq"].tolist()
-    f1m = j["f1_mistral"].tolist()
+    f1o = j["f1_openai"].tolist()
 
     x = np.arange(len(emotions))
     width = 0.38
     fig, ax = plt.subplots(figsize=(min(12, 1.2*len(emotions)+4), 5))
     ax.bar(x - width/2, f1g, width, label="Groq")
-    ax.bar(x + width/2, f1m, width, label="Mistral")
+    ax.bar(x + width/2, f1o, width, label="OpenAI")
     ax.set_ylim(0, 1.0)
     ax.set_ylabel("F1 (non-blank)")
     ax.set_title("Per-Emotion F1 (non-blank predictions)")
@@ -264,10 +257,8 @@ def plot_per_emotion_f1(df_groq, df_mistral, out_path, top_k=None):
     plt.close(fig)
 
 def plot_confusion(df, pred_col, title, out_path):
-    # Only on non-blank predictions
     sub = df[df[pred_col].notna()]
     if sub.empty:
-        # create an empty figure to avoid crashing pipelines
         fig, ax = plt.subplots(figsize=(5,4))
         ax.set_axis_off()
         ax.set_title(title + " (no predictions)")
@@ -277,7 +268,6 @@ def plot_confusion(df, pred_col, title, out_path):
     y_true = sub["emotion"].tolist()
     y_pred = sub[pred_col].tolist()
     cm = confusion_matrix(y_true, y_pred, labels=LABEL_SET)
-    # normalize by row (true class)
     with np.errstate(all='ignore'):
         cm_norm = cm / cm.sum(axis=1, keepdims=True)
     cm_norm = np.nan_to_num(cm_norm, nan=0.0)
@@ -297,25 +287,24 @@ def plot_confusion(df, pred_col, title, out_path):
     plt.close(fig)
 
 def compute_overlap_breakdown(df):
-    """Return counts for: both correct / only Groq / only Mistral / both wrong / blanks."""
-    # define helpers
+    """Return counts for: both correct / only Groq / only OpenAI / both wrong / blanks."""
     g_blank = df["label_groq"].isna()
-    m_blank = df["label_mistral"].isna()
+    o_blank = df["label_openai"].isna()
     g_correct = (df["label_groq"] == df["emotion"]) & (~g_blank)
-    m_correct = (df["label_mistral"] == df["emotion"]) & (~m_blank)
+    o_correct = (df["label_openai"] == df["emotion"]) & (~o_blank)
 
-    both_correct    = (g_correct & m_correct).sum()
-    only_groq       = (g_correct & ~m_correct & ~m_blank).sum()
-    only_mistral    = (~g_correct & ~g_blank & m_correct).sum()
-    both_wrong      = ((~g_correct & ~g_blank) & (~m_correct & ~m_blank)).sum()
-    groq_blank_any  = g_blank.sum()
-    mistral_blank_any = m_blank.sum()
+    both_correct     = (g_correct & o_correct).sum()
+    only_groq        = (g_correct & ~o_correct & ~o_blank).sum()
+    only_openai      = (~g_correct & ~g_blank & o_correct).sum()
+    both_wrong       = ((~g_correct & ~g_blank) & (~o_correct & ~o_blank)).sum()
+    groq_blank_any   = g_blank.sum()
+    openai_blank_any = o_blank.sum()
 
     n = len(df)
     return pd.DataFrame({
-        "category": ["Both correct","Only Groq correct","Only Mistral correct","Both wrong","Groq blank","Mistral blank"],
-        "count": [both_correct, only_groq, only_mistral, both_wrong, groq_blank_any, mistral_blank_any],
-        "percent": [v/n*100 for v in [both_correct, only_groq, only_mistral, both_wrong, groq_blank_any, mistral_blank_any]]
+        "category": ["Both correct","Only Groq correct","Only OpenAI correct","Both wrong","Groq blank","OpenAI blank"],
+        "count": [both_correct, only_groq, only_openai, both_wrong, groq_blank_any, openai_blank_any],
+        "percent": [v/n*100 for v in [both_correct, only_groq, only_openai, both_wrong, groq_blank_any, openai_blank_any]]
     })
 
 def plot_overlap_bars(overlap_df, out_path):
@@ -325,7 +314,7 @@ def plot_overlap_bars(overlap_df, out_path):
     ax.set_xticks(x)
     ax.set_xticklabels(overlap_df["category"].tolist(), rotation=20, ha="right")
     ax.set_ylabel("Percent of all samples")
-    ax.set_title("Groq vs Mistral vs Human — Overlap Breakdown")
+    ax.set_title("Groq vs OpenAI vs Human — Overlap Breakdown")
     for i, p in enumerate(overlap_df["percent"].values):
         ax.text(i, p+0.8, f"{p:.1f}%", ha="center", va="bottom", fontsize=8)
     fig.tight_layout()
@@ -339,30 +328,30 @@ def main():
     df = load_and_merge()
 
     # Core metrics
-    core_groq    = compute_core_metrics(df, "label_groq", "emotion")
-    core_mistral = compute_core_metrics(df, "label_mistral", "emotion")
+    core_groq  = compute_core_metrics(df, "label_groq", "emotion")
+    core_openai = compute_core_metrics(df, "label_openai", "emotion")
 
     # Save summary table
     summary = pd.DataFrame([
-        {"model":"Groq", **core_groq},
-        {"model":"Mistral", **core_mistral},
+        {"model":"Groq",   **core_groq},
+        {"model":"OpenAI", **core_openai},
     ])
     summary.to_csv(os.path.join(OUT_DIR, "summary_metrics.csv"), index=False)
 
     # Per-emotion tables
     per_g = per_emotion_table(df, "label_groq", "emotion")
-    per_m = per_emotion_table(df, "label_mistral", "emotion")
+    per_o = per_emotion_table(df, "label_openai", "emotion")
     per_g["model"] = "Groq"
-    per_m["model"] = "Mistral"
-    per_all = pd.concat([per_g, per_m], ignore_index=True)
+    per_o["model"] = "OpenAI"
+    per_all = pd.concat([per_g, per_o], ignore_index=True)
     per_all.to_csv(os.path.join(OUT_DIR, "per_emotion_report.csv"), index=False)
 
     # Plots
-    plot_grouped_bars(core_groq, core_mistral, os.path.join(OUT_DIR, "grouped_accuracy_blank.png"))
+    plot_grouped_bars(core_groq, core_openai, os.path.join(OUT_DIR, "grouped_accuracy_blank.png"))
     plot_stacked_bars(df, os.path.join(OUT_DIR, "stacked_outcome.png"))
-    plot_per_emotion_f1(per_g, per_m, os.path.join(OUT_DIR, "per_emotion_f1.png"), top_k=None)
-    plot_confusion(df, "label_groq",   "Human vs Groq",    os.path.join(OUT_DIR, "cm_human_groq.png"))
-    plot_confusion(df, "label_mistral","Human vs Mistral", os.path.join(OUT_DIR, "cm_human_mistral.png"))
+    plot_per_emotion_f1(per_g, per_o, os.path.join(OUT_DIR, "per_emotion_f1.png"), top_k=None)
+    plot_confusion(df, "label_groq",    "Human vs Groq",    os.path.join(OUT_DIR, "cm_human_groq.png"))
+    plot_confusion(df, "label_openai",  "Human vs OpenAI",  os.path.join(OUT_DIR, "cm_human_openai.png"))
 
     # Overlap breakdown
     overlap = compute_overlap_breakdown(df)

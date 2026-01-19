@@ -4,6 +4,13 @@ db/reviews.sqlite
 .env
 .venv
 *.DS_Store
+*.png
+*.csv
+*.jsonl
+*.pdf
+venv/
+*.txt
+*.xlsx
 
 # ---- trained models ----
 models/
@@ -21,3 +28,9 @@ models/
 *.tmp
 __pycache__/
 *.ipynb_checkpoints
+
+# ---- folders ----
+emotion_modelling/replicate_paper/*
+!emotion_modelling/replicate_paper/**/*.py
+!emotion_modelling/replicate_paper/*.py
+
