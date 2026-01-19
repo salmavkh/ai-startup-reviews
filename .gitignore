@@ -33,4 +33,5 @@ __pycache__/
 emotion_modelling/replicate_paper/*
 !emotion_modelling/replicate_paper/**/*.py
 !emotion_modelling/replicate_paper/*.py
+data/
 
