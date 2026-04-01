@@ -35,3 +35,5 @@ emotion_modelling/replicate_paper/*
 !emotion_modelling/replicate_paper/*.py
 data/
 
+emotion_va/*/
+!emotion_va/*.py
