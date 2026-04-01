@@ -1,0 +1,25 @@
+# BERTopic Pasted-Style (Company Exclusion)
+
+- Reviews used: **33193**
+- n (after reduction): **30**
+- hdbscan_min_cluster_size: **80**
+- cluster_selection_method: **eom**
+- umap_n_neighbors: **15**
+- vectorizer_min_df: **5**
+- vectorizer_effective_min_df: **5**
+- apply_outlier_reduction: **True**
+- outlier_strategy: **distributions**
+- outlier_threshold: **0.15**
+- outlier_rate_before_reduction: **31.0%**
+- reassigned_outliers: **5359**
+- changed_assignments: **5359**
+- apply_ngram_update: **False**
+- ngram_range: **2,3**
+- coherence (c_v): **0.840**
+- topic_diversity: **0.428**
+- outlier_rate: **14.8%**
+- avg_max_prob: **0.490**
+- topics CSV: `topics_all_n30.csv`
+- doc-topics CSV: `doc_topics_all_n30.csv`
+- model: `bertopic_all_n30.model`
+- OpenAI summaries CSV: `openai_topic_summaries.csv`
