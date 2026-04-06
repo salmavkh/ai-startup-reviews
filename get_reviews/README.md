@@ -1,12 +1,6 @@
 # get_reviews
 
-Review ingestion pipeline for AI startups. This module reads startup metadata from CSV, fetches reviews from multiple platforms, and stores everything in SQLite.
-
-## Run From Repo Root
-
-All commands below assume your current directory is:
-
-`get_ai_startup_reviews/`
+Review ingestion pipeline for AI startups. This module reads startup metadata from CSV, fetches reviews from multiple platforms (Google Play Store, iOS Store, G2, Trustpilot), and stores everything in SQLite.
 
 ## What Is Here
 
@@ -49,6 +43,8 @@ Expected columns:
 `name,website,country,cluster,google_play_store,ios_store,g2,trustpilot`
 
 ## Typical Workflow
+
+Run from repo root:
 
 1. Initialize startups in DB:
 

@@ -1,4 +1,4 @@
-# AI Startup Reviews Sentiment, Topic, and Emotion Analysis
+# Sentiment, Topic, and Emotion Analysis of AI Startup Reviews
 
 This repo aims to analyze startup user feedback end-to-end. It collects reviews from multiple public platforms into a shared SQLite database. It then turns raw review text into structured insights through sentiment, topic, and emotion analysis workflows.
 

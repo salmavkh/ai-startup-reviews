@@ -2,8 +2,6 @@
 
 Run all commands from the project root:
 
-`/Users/salmavkh/ubc26/fourth year/honours/week 5/get_ai_startup_reviews`
-
 ## Goal
 
 Final workflow:
