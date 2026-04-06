@@ -1,5 +1,0 @@
-Coherence (c_v): 0.454186
-Num Reviews: 8705
-Num Topics (actual): 44
-Target Topics: 5
-Top-N Words Used: 5

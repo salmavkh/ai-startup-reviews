@@ -1,39 +1,43 @@
-__pycache__/
-*.pyc
-db/reviews.sqlite
-.env
-.venv
-*.DS_Store
-*.png
-*.csv
-*.jsonl
-*.pdf
-venv/
-*.txt
-*.xlsx
+# --- OS / editor ---
+.DS_Store
 
-# ---- trained models ----
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.ipynb_checkpoints/
+
+# --- Virtual env ---
+.venv/
+venv/
+
+# --- Local env / db ---
+.env
+db/reviews.sqlite
+
+# --- Trained model artifacts ---
 models/
 *.joblib
 *.pkl
 *.model
 *.bin
-*.json
 *.xgb
 *.sav
 
-# ---- temporary outputs ----
+# --- Temp outputs ---
 *.log
 *.out
 *.tmp
-__pycache__/
-*.ipynb_checkpoints
+*.jsonl
 
-# ---- folders ----
-emotion_modelling/replicate_paper/*
-!emotion_modelling/replicate_paper/**/*.py
-!emotion_modelling/replicate_paper/*.py
+# --- Data folder ---
 data/
 
 emotion_va/*/
 !emotion_va/*.py
+!emotion_va/*.md
+
+topic_modelling/*/
+!topic_modelling/*.py
+!topic_modelling/*.md
+
+topic_modelling_copy_backup/*/

@@ -1,5 +1,0 @@
-cluster,n_reviews,n_topics,coherence_c_v,signature_keywords
-1,13050,5,0.44855598438743727,"app, good, it's, use, love, like, best, great, just, time, subscription, easy, helpful"
-2,9665,5,0.3477152270840472,"video, use, app, videos, easy, time, good, create, song, songs, best, synthesia, work, doesn't, image, far, used"
-3,1463,5,0.32168543542464706,"use, easy, sigma, mode, sql, reports, hex, like, python, charthop, notebook, analysis, org, chart, snowflake, planning, pigment, metabase, business, tool, users"
-4,9015,5,0.37714266740144886,"app, best, use, it's, good, chatgpt, great, easy, time, ride, helps, like, information, smooth, experience, waymo"
