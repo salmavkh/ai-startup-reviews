@@ -1,103 +1,59 @@
-# Topic Modelling: Final Pipeline
+# Topic Modelling Quickstart
 
-Run all commands from the project root:
+Main pipeline: **BERTopic** via `topic_modelling/bertopic_per_cluster.py`.
 
-## Goal
+Run from repo root.
 
-Final workflow:
+## 1) Main BERTopic run (all clusters, N=10)
 
-1. Fine-tune the embedder
-2. Run BERTopic with the fine-tuned embedder
-3. Run cluster/topic analysis
-4. Generate Venn overlap visualization
-
-## Scripts Used (In Order)
-
-1. `topic_modelling/finetune_embeddings_sbert.py`
-2. `topic_modelling/run_bertopic_with_finetuned_embedder.py`
-3. `topic_modelling/analyze_topics_by_cluster.py`
-4. `topic_modelling/make_topic_venn.py`
-
-Note: `run_bertopic_with_finetuned_embedder.py` calls `topic_modelling/bertopic_pasted_style_exclude_companies.py` internally, so company-name exclusion is applied during topic modelling/representation.
-
-## Step 1: Fine-Tune Embedder
+Here, **N = number of topics**.
 
 ```bash
-python topic_modelling/finetune_embeddings_sbert.py \
+python topic_modelling/bertopic_per_cluster.py \
   --db db/reviews.sqlite \
-  --out-dir topic_modelling/models/review_embedder_v1 \
-  --base-model sentence-transformers/all-MiniLM-L6-v2 \
-  --limit 35000 \
-  --max-train-pairs 80000 \
-  --epochs 20 \
-  --batch-size 64
+  --reduce-to 10 \
+  --out-dir topic_modelling/bertopic_by_cluster
 ```
 
-Main output:
+Notes:
+- Runs all clusters by default.
+- Add `--clusters 1 3` to run only selected clusters.
+- `N` is controlled by `--reduce-to` (e.g., `--reduce-to 5`, `--reduce-to 10`, or any `N` you want).
 
-- `topic_modelling/models/review_embedder_v1/`
-
-## Step 2: BERTopic With Fine-Tuned Embedder
+## 2) Generate wordclouds from BERTopic output
 
 ```bash
-python topic_modelling/run_bertopic_with_finetuned_embedder.py \
-  --embedder-dir topic_modelling/models/review_embedder_v1 \
-  --db db/reviews.sqlite \
-  --limit 35000 \
-  --n 30 \
-  --out-root topic_modelling/bertopic_finetuned_embedder \
-  --apply-outlier-reduction \
-  --outlier-strategy distributions \
-  --outlier-threshold 0.15 \
-  --use-openai-topic-summaries
+python topic_modelling/generate_wordclouds_from_cluster_topics.py \
+  --run-dir topic_modelling/bertopic_by_cluster \
+  --out-subdir wordcloud
 ```
 
-Main output directory:
+Outputs:
+- `topic_modelling/bertopic_by_cluster/summary.md`
+- `topic_modelling/bertopic_by_cluster/topics_cluster_*.csv`
+- `topic_modelling/bertopic_by_cluster/wordcloud/cluster_*_wordcloud.png`
 
-- `topic_modelling/bertopic_finetuned_embedder_n30/`
+## 3) Other model scripts (for comparison)
 
-## Step 3: Cluster/Topic Analysis
+You can use `N=5`, `N=10`, or any other `N`:
+- BERTopic: `--reduce-to N`
+- LSA/NMF/LDA: `--n-topics N`
+- PAM: `--k2 N`
+- Top2Vec: `--num-topics N`
 
 ```bash
-python topic_modelling/analyze_topics_by_cluster.py \
-  --run-dir topic_modelling/bertopic_finetuned_embedder_n30 \
-  --db db/reviews.sqlite \
-  --doc-topics-file topic_modelling/bertopic_finetuned_embedder_n30/doc_topics_all_n30.csv \
-  --topics-file topic_modelling/bertopic_finetuned_embedder_n30/topics_all_n30.csv \
-  --openai-summaries-file topic_modelling/bertopic_finetuned_embedder_n30/openai_topic_summaries.csv
+# LSA
+python topic_modelling/lsa_per_cluster.py --db db/reviews.sqlite --n-topics 10 --out-dir topic_modelling/lsa_by_cluster
+
+# NMF
+python topic_modelling/nmf_per_cluster.py --db db/reviews.sqlite --n-topics 10 --out-dir topic_modelling/nmf_by_cluster
+
+# LDA
+python topic_modelling/lda_per_cluster.py --db db/reviews.sqlite --n-topics 10 --out-dir topic_modelling/lda_by_cluster
+
+# PAM (use k2 as topic count)
+python topic_modelling/pam_per_cluster.py --db db/reviews.sqlite --k2 10 --out-dir topic_modelling/pam_by_cluster
+
+# Top2Vec
+python topic_modelling/top2vec_per_cluster.py --db db/reviews.sqlite --num-topics 10 --out topic_modelling/topic2vec_results
 ```
-
-Main output directory:
-
-- `topic_modelling/bertopic_finetuned_embedder_n30/cluster_analysis/`
-
-## Step 4: Venn Visualization
-
-```bash
-python topic_modelling/make_topic_venn.py \
-  --run-dir topic_modelling/bertopic_finetuned_embedder_n30 \
-  --clusters 1,2,3,4 \
-  --min-share 0.02 \
-  --min-doc-count 40 \
-  --max-topics-in-region-label 0
-```
-
-This keeps numbers in Venn regions and uses topic labels in the legend (prefers OpenAI labels when available).
-
-Main outputs:
-
-- `topic_modelling/bertopic_finetuned_embedder_n30/cluster_analysis/viz_topic_overlap_venn4.png`
-- `topic_modelling/bertopic_finetuned_embedder_n30/cluster_analysis/venn_region_topics.csv`
-
-## Dependencies
-
-At minimum, ensure BERTopic/SBERT stack is installed. For Venn plotting:
-
-```bash
-python -m pip install venn
-```
-
-## Optional Notes
-
-- Change `--n` in Step 2 if you want a different final topic count.
-- If you change `--n`, update Step 3/4 paths accordingly (for example `..._n50`).
